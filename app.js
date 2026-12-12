@@ -391,7 +391,10 @@ function createSnowflake(layer, className, stagger = false) {
   flake.style.setProperty("--flake-size", `${size.toFixed(1)}px`);
   flake.style.setProperty("--flake-static-top", `${Math.random() * 100}%`);
   flake.style.setProperty("--flake-duration", `${duration}s`);
-  flake.style.setProperty("--flake-delay", `${stagger ? Math.random() * 4 : Math.random() * 0.8}s`);
+  // Start the first batch at different points in its fall so snow is visible
+  // immediately in compact/modal views. Recycled flakes still enter from above.
+  const delay = stagger ? -Math.random() * duration * 0.72 : Math.random() * 0.8;
+  flake.style.setProperty("--flake-delay", `${delay.toFixed(2)}s`);
   flake.style.setProperty("--flake-opacity", `${foregroundFlake ? 0.55 + Math.random() * 0.18 : 0.48 + Math.random() * 0.52}`);
   flake.style.setProperty("--flake-blur", `${foregroundFlake ? Math.random() * 0.2 : Math.random() * 0.8}px`);
   flake.style.setProperty("--sway-start", sway());
