@@ -2,8 +2,9 @@ const DEFAULT_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const params = new URLSearchParams(location.hash.replace(/^#\??/, ""));
 const isDecember = new Date().getMonth() === 11;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const lightweightRendering = /RoomOS|QtWebEngine/i.test(navigator.userAgent)
-  || readParam("performance").toLowerCase() === "light";
+const performanceMode = readParam("performance").toLowerCase();
+const lightweightRendering = performanceMode === "light"
+  || (performanceMode !== "quality" && /RoomOS|QtWebEngine/i.test(navigator.userAgent));
 const winterEnabled = isDecember && readWinterParam(params) !== "false";
 const snowEnabled = winterEnabled;
 const snowPool = lightweightRendering
