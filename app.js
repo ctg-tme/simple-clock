@@ -2,7 +2,13 @@ const DEFAULT_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const params = new URLSearchParams(location.hash.replace(/^#\??/, ""));
 const isDecember = new Date().getMonth() === 11;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const snowEnabled = isDecember && readWinterParam(params) !== "false";
+const lightweightRendering = /RoomOS|QtWebEngine/i.test(navigator.userAgent)
+  || readParam("performance").toLowerCase() === "light";
+const winterEnabled = isDecember && readWinterParam(params) !== "false";
+const snowEnabled = winterEnabled;
+const snowPool = lightweightRendering
+  ? { background: 120, foreground: 8 }
+  : { background: 220, foreground: 16 };
 window.addEventListener("hashchange", () => location.reload());
 
 function readWinterParam(searchParams) {
@@ -112,6 +118,7 @@ const palette = {
 };
 const rootStyle = document.documentElement.style;
 document.documentElement.dataset.theme = activeTheme;
+document.documentElement.classList.toggle("low-power-rendering", lightweightRendering);
 rootStyle.setProperty("--bg", palette.background);
 rootStyle.setProperty("--text", palette.text);
 if (selectedTheme) {
@@ -189,7 +196,7 @@ function renderClock(clock, index) {
   const parts = getParts(clock.timezone);
   const card = document.createElement("article");
   card.className = "clock-card";
-  if (isDecember) {
+  if (winterEnabled) {
     card.classList.add("has-winter-trim");
     card.innerHTML = '<div class="card-winter-trim" aria-hidden="true"><div class="card-icicles card-icicles-top"></div><div class="card-icicles card-icicles-bottom"></div><div class="holiday-lights"></div></div>';
     addCardWinterDecorations(card, clock.number);
@@ -354,8 +361,8 @@ const snowFields = [];
 function addDecemberSnow() {
   if (!snowEnabled) return;
   snowFields.push(
-    { layer: document.querySelector("#snow-layer"), className: "snowflake", count: 220 },
-    { layer: document.querySelector("#snow-layer-front"), className: "snowflake foreground-flake", count: 16 },
+    { layer: document.querySelector("#snow-layer"), className: "snowflake", count: snowPool.background },
+    { layer: document.querySelector("#snow-layer-front"), className: "snowflake foreground-flake", count: snowPool.foreground },
   );
   snowFields.forEach(fillSnowField);
   document.addEventListener("visibilitychange", () => {
@@ -374,7 +381,7 @@ function createSnowflake(layer, className, stagger = false) {
   const sway = () => `${Math.round((Math.random() - 0.5) * 112)}px`;
   const flake = document.createElement("span");
   const foregroundFlake = className.includes("foreground-flake");
-  const targetCount = foregroundFlake ? 16 : 220;
+  const targetCount = foregroundFlake ? snowPool.foreground : snowPool.background;
   const size = foregroundFlake
     ? 10 + Math.pow(Math.random(), 1.25) * 14
     : 6 + Math.pow(Math.random(), 1.25) * 33;
@@ -384,7 +391,6 @@ function createSnowflake(layer, className, stagger = false) {
   flake.style.setProperty("--flake-size", `${size.toFixed(1)}px`);
   flake.style.setProperty("--flake-static-top", `${Math.random() * 100}%`);
   flake.style.setProperty("--flake-duration", `${duration}s`);
-  flake.style.setProperty("--flake-warp-duration", `${3 + Math.random() * 5}s`);
   flake.style.setProperty("--flake-delay", `${stagger ? Math.random() * 4 : Math.random() * 0.8}s`);
   flake.style.setProperty("--flake-opacity", `${foregroundFlake ? 0.55 + Math.random() * 0.18 : 0.48 + Math.random() * 0.52}`);
   flake.style.setProperty("--flake-blur", `${foregroundFlake ? Math.random() * 0.2 : Math.random() * 0.8}px`);
@@ -396,6 +402,7 @@ function createSnowflake(layer, className, stagger = false) {
   if (!reducedMotion) {
     flake.addEventListener("animationend", (event) => {
       if (event.animationName !== "snowfall") return;
+      flake.getAnimations?.().forEach((animation) => animation.cancel());
       flake.remove();
       if (!document.hidden && snowEnabled) {
         window.setTimeout(() => {
@@ -404,7 +411,7 @@ function createSnowflake(layer, className, stagger = false) {
           }
         }, 120 + Math.random() * 480);
       }
-    });
+    }, { once: true });
   }
   layer.append(flake);
 }

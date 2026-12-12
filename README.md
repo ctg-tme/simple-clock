@@ -26,7 +26,8 @@ Additional options:
 | `bg` or `backgroundColor` | Background color, such as `%230b1020` |
 | `text` or `textColor` | Text color, such as `%23ffffff` |
 | `theme` | A Simple-WebWidget palette name. Supported: `ArcticNight`, `Auto`, `CarbonBlack`, `ChiliPlum`, `CrystalMist`, `EveningFjord`, `FirstLight`, `FoggyMoor`, `Light`, `MeadowStone`, `Night`, `PebbleShoal`, `PoppyBreeze`, `SandShoal`, `SmokedRose` |
-| `winter` | Snow, lights, and icicles appear only in the device's local December. Lights follow each card border; each card gets 0–4 randomly shaped, downward-pointing icicles on its top and bottom edges, with at least one per card. Snow uses a bounded set of 236 flakes that are removed after falling below the viewport and replaced as needed. Set `winter=false` to disable snow; `winter=true` keeps the default behavior. |
+| `winter` | Snow, lights, and icicles appear only in the device's local December. Lights follow each card border; each card gets 0–4 randomly shaped, downward-pointing icicles on its top and bottom edges, with at least one per card. Snow uses a bounded pool of up to 236 flakes on desktop and 128 in lightweight mode. Set `winter=false` to disable all winter effects; `winter=true` keeps the default behavior. |
+| `performance=light` | Use lighter rendering on any device: fewer snowflakes, no per-flake blur, and simpler glass rendering. RoomOS and QtWebEngine browsers use this mode automatically. |
 
 When `theme` is set, it supplies the page background and text palette and takes precedence over `bg` and `text`. `Auto` uses `EveningFjord`, `Night` uses `CarbonBlack`, and `Light` uses `FirstLight`. The cards keep their translucent glass surfaces in every palette.
 

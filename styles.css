@@ -72,11 +72,17 @@ body { background: var(--bg); color: var(--text); }
   opacity: var(--flake-opacity);
   filter: blur(var(--flake-blur));
   text-shadow: 0 0 5px rgb(255 255 255 / 72%), 0 0 16px var(--theme-glow);
-  animation: snowfall var(--flake-duration) linear var(--flake-delay) 1 both, flake-warp var(--flake-warp-duration) ease-in-out var(--flake-delay) infinite alternate;
-  will-change: transform;
+  animation: snowfall var(--flake-duration) linear var(--flake-delay) 1 both;
 }
 .snow-layer-front { z-index: 2; }
 .foreground-flake { text-shadow: 0 0 5px #fff, 0 0 12px rgb(255 255 255 / 68%); }
+.low-power-rendering .snowflake { filter: none; text-shadow: 0 0 3px rgb(255 255 255 / 54%); }
+.low-power-rendering .clock-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--glass-start), transparent 32%) 0%, color-mix(in srgb, var(--glass-end), transparent 24%) 58%, color-mix(in srgb, var(--orb-a), transparent 85%) 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.low-power-rendering .holiday-bulb-glow { animation: none; opacity: .9; filter: none; }
 
 .card-winter-trim { position: absolute; z-index: 3; inset: 0; overflow: visible; border-radius: inherit; pointer-events: none; }
 .card-icicles {
@@ -371,10 +377,6 @@ body { background: var(--bg); color: var(--text); }
   51% { transform: translate3d(var(--sway-two), 55vh, 0) rotate(165deg) scale(.9); }
   78% { transform: translate3d(var(--sway-three), 84vh, 0) rotate(250deg) scale(1.08); }
   100% { transform: translate3d(var(--sway-end), 136vh, 0) rotate(330deg) scale(.82); }
-}
-@keyframes flake-warp {
-  from { scale: .88 .96; }
-  to { scale: 1.08 .92; }
 }
 @keyframes holiday-light-glow {
   from { opacity: .65; filter: drop-shadow(0 0 1px var(--bulb-color)); }
