@@ -1,6 +1,6 @@
-# StillTime
+# Simple Clock
 
-StillTime is a quiet, glanceable world clock. The name is used in the browser tab; the clock view itself has no app title or footer. It uses the browser's local time zone by default, shows weather for each clock's time-zone region inside that clock, and supports up to six clocks in a responsive grid. Text scales to each card's size.
+Simple Clock is a quiet, glanceable world clock. The name is used in the browser tab; the clock view itself has no app title or footer. It uses the browser's local time zone by default, shows weather for each clock's time-zone region inside that clock, and supports up to six clocks in a responsive grid. Text scales to each card's size.
 
 ## URL options
 
