@@ -2,6 +2,8 @@
 
 Simple Clock is a quiet, glanceable world clock. The name is used in the browser tab; the clock view itself has no app title or footer. It uses the browser's local time zone by default, shows weather for each clock's time-zone region inside that clock, and supports up to six clocks in a responsive grid. Text scales to each card's size.
 
+Live site: [https://ctg-tme.github.io/simple-clock/](https://ctg-tme.github.io/simple-clock/)
+
 ## URL options
 
 Put query parameters after `#`. The first time zone uses `tz`; additional zones use `tz2` through `tz6`. A zone appears when its `tzN` parameter is set. Add `titleN` and `messageN` for optional text on that clock. The first clock uses `title` and `message` without a number.
