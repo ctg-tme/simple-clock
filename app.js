@@ -10,6 +10,273 @@ const snowEnabled = winterEnabled;
 const snowPool = lightweightRendering
   ? { background: 120, foreground: 8 }
   : { background: 220, foreground: 16 };
+const settingsGear = document.querySelector("#settings-gear");
+const settingsPanel = document.querySelector("#settings-panel");
+const settingsForm = document.querySelector("#settings-form");
+const settingsOpenAtLoad = sessionStorage.getItem("simple-clock-settings-open") === "true";
+
+function setSettingsOpen(open) {
+  settingsPanel.classList.toggle("is-open", open);
+  settingsPanel.setAttribute("aria-hidden", String(!open));
+  settingsGear.setAttribute("aria-expanded", String(open));
+  settingsGear.setAttribute("aria-label", open ? "Close settings" : "Open settings");
+  document.querySelector("#stage").classList.toggle("is-reveal-listening", settingsGear.hidden && !open);
+  sessionStorage.setItem("simple-clock-settings-open", String(open));
+}
+
+function hashValue(...names) {
+  for (const name of names) {
+    const value = params.get(name);
+    if (value !== null) return value;
+  }
+  return "";
+}
+
+function readSettingsClocks() {
+  const values = [];
+  for (let number = 1; number <= 6; number += 1) {
+    const timezoneNames = number === 1 ? ["tz", "timezone", "timeZone"] : [`tz${number}`];
+    const timezone = hashValue(...timezoneNames);
+    const title = hashValue(number === 1 ? "title" : `title${number}`);
+    const message = hashValue(number === 1 ? "message" : `message${number}`);
+    if (number === 1 || timezoneNames.some((name) => params.has(name)) || timezone) values.push({ number, timezone, title, message });
+  }
+  return values;
+}
+
+function pickerColor(value, fallback) {
+  if (/^#[\da-f]{6}$/i.test(value)) return value;
+  if (/^#[\da-f]{3}$/i.test(value)) return `#${value.slice(1).split("").map((digit) => `${digit}${digit}`).join("")}`;
+  if (!value) return fallback;
+  const probe = document.createElement("span");
+  probe.style.color = value;
+  if (!probe.style.color) return fallback;
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+  if (!channels || channels.length !== 3) return fallback;
+  return `#${channels.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+}
+
+const colorSwatches = [
+  "#000000", "#3a3a3c", "#8e8e93", "#c7c7cc", "#f2f2f7", "#ffffff",
+  "#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#00c7be", "#32ade6",
+  "#007aff", "#5856d6", "#af52de", "#ff2d55", "#a2845e", "#30b0c7",
+];
+
+function makeColorSettingsField(label, name, value) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "settings-color-field";
+  const caption = document.createElement("span");
+  caption.className = "settings-color-label";
+  caption.textContent = label;
+  const controls = document.createElement("div");
+  controls.className = "settings-color-controls";
+  const swatches = document.createElement("div");
+  swatches.className = "settings-color-swatches";
+  swatches.setAttribute("role", "group");
+  swatches.setAttribute("aria-label", `${label} color presets`);
+  const input = document.createElement("input");
+  input.type = "color";
+  input.name = name;
+  input.dataset.hashName = name;
+  input.value = value;
+
+  colorSwatches.forEach((color) => {
+    const swatch = document.createElement("button");
+    swatch.type = "button";
+    swatch.className = "settings-color-swatch";
+    swatch.style.setProperty("--swatch-color", color);
+    swatch.setAttribute("aria-label", `${label} ${color}`);
+    swatch.setAttribute("aria-pressed", String(color.toLowerCase() === value.toLowerCase()));
+    swatch.title = color;
+    swatch.addEventListener("click", () => {
+      input.value = color;
+      swatches.querySelectorAll(".settings-color-swatch").forEach((item) => {
+        item.setAttribute("aria-pressed", String(item === swatch));
+      });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    swatches.append(swatch);
+  });
+
+  const custom = document.createElement("label");
+  custom.className = "settings-color-custom";
+  custom.append(input, document.createTextNode("Custom"));
+  controls.append(swatches, custom);
+  wrapper.append(caption, controls);
+  return wrapper;
+}
+
+function makeSettingsField(label, name, value, options = {}) {
+  const wrapper = document.createElement("label");
+  wrapper.className = `settings-field${options.wide ? " settings-field-wide" : ""}`;
+  const caption = document.createElement("span");
+  caption.textContent = label;
+  const input = options.select ? document.createElement("select") : document.createElement("input");
+  input.name = name;
+  input.dataset.hashName = name;
+  if (options.select) {
+    options.select.forEach(([optionValue, optionLabel]) => {
+      const option = document.createElement("option");
+      option.value = optionValue;
+      option.textContent = optionLabel;
+      input.append(option);
+    });
+    input.value = value;
+  } else {
+    input.type = options.type || "text";
+    input.value = value;
+    input.placeholder = options.placeholder || "";
+    if (options.maxLength) input.maxLength = options.maxLength;
+    if (options.datalistId) input.setAttribute("list", options.datalistId);
+  }
+  wrapper.append(caption, input);
+  if (options.datalistId) {
+    let datalist = document.getElementById(options.datalistId);
+    if (!datalist) {
+      datalist = document.createElement("datalist");
+      datalist.id = options.datalistId;
+      const timezones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : ["UTC", "Europe/London", "Europe/Oslo", "America/Los_Angeles", "America/New_York", "Asia/Tokyo", "Australia/Sydney"];
+      ["UTC", ...timezones].forEach((timezone) => {
+        const option = document.createElement("option");
+        option.value = timezone;
+        datalist.append(option);
+      });
+      document.body.append(datalist);
+    }
+  }
+  return wrapper;
+}
+
+function renderSettings() {
+  const clockList = document.createElement("section");
+  clockList.className = "settings-section clock-settings";
+  const clockHeader = document.createElement("div");
+  clockHeader.className = "settings-section-heading";
+  clockHeader.innerHTML = "<span>TIME ZONES</span>";
+  clockList.append(clockHeader);
+  const clocks = readSettingsClocks();
+  clocks.forEach((clock) => {
+    const card = document.createElement("div");
+    card.className = "settings-clock";
+    const heading = document.createElement("div");
+    heading.className = "settings-clock-heading";
+    const title = document.createElement("div");
+    title.className = "settings-clock-title";
+    title.textContent = `Clock ${clock.number}`;
+    const remove = document.createElement("button");
+    remove.className = "remove-clock";
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remove clock ${clock.number}`);
+    remove.addEventListener("click", () => {
+      const suffix = clock.number === 1 ? "" : String(clock.number);
+      const names = clock.number === 1
+        ? ["tz", "timezone", "timeZone", "title", "message"]
+        : [`tz${suffix}`, `title${suffix}`, `message${suffix}`];
+      names.forEach((name) => params.delete(name));
+      sessionStorage.setItem("simple-clock-settings-open", "true");
+      location.hash = params.toString();
+    });
+    heading.append(title, remove);
+    card.append(heading);
+    const fields = document.createElement("div");
+    fields.className = "settings-fields";
+    fields.append(
+      makeSettingsField("Time zone", clock.number === 1 ? "tz" : `tz${clock.number}`, clock.timezone, { wide: true, placeholder: clock.number === 1 ? DEFAULT_TZ : "Search time zones", datalistId: "timezone-options" }),
+      makeSettingsField("Title", clock.number === 1 ? "title" : `title${clock.number}`, clock.title, { placeholder: "Optional" }),
+      makeSettingsField("Message", clock.number === 1 ? "message" : `message${clock.number}`, clock.message, { placeholder: "Optional" }),
+    );
+    card.append(fields);
+    clockList.append(card);
+  });
+  const addClock = document.createElement("button");
+  addClock.className = "add-clock";
+  addClock.type = "button";
+  addClock.disabled = clocks.length >= 6;
+  addClock.innerHTML = "<span aria-hidden=\"true\"><svg viewBox=\"0 0 16 16\"><path d=\"M8 2.5v11M2.5 8h11\"/></svg></span> Add time zone";
+  addClock.addEventListener("click", () => {
+    const next = Array.from({ length: 5 }, (_, index) => index + 2).find((number) => !params.has(`tz${number}`));
+    if (!next) return;
+    params.set(`tz${next}`, "");
+    sessionStorage.setItem("simple-clock-settings-open", "true");
+    location.hash = params.toString();
+  });
+  clockList.append(addClock);
+  settingsForm.append(clockList);
+
+  const appearance = document.createElement("section");
+  appearance.className = "settings-section";
+  appearance.innerHTML = "<div class=\"settings-section-heading\"><span>APPEARANCE</span></div>";
+  const appearanceFields = document.createElement("div");
+  appearanceFields.className = "settings-fields";
+  appearanceFields.append(
+    makeSettingsField("Theme", "theme", hashValue("theme"), { wide: true, select: [["", "Custom colors"], ...Object.keys(themePalettes).map((theme) => [theme, theme])] }),
+  );
+  const customColors = document.createElement("div");
+  customColors.className = "settings-fields custom-colors-controls";
+  customColors.hidden = Boolean(hashValue("theme").trim());
+  customColors.append(
+    makeColorSettingsField("Background", "bg", pickerColor(hashValue("bg", "background", "backgroundColor"), "#000000")),
+    makeColorSettingsField("Text color", "text", pickerColor(hashValue("text", "fg", "textColor"), "#ffffff")),
+  );
+  appearance.append(appearanceFields);
+  appearance.append(customColors);
+  settingsForm.append(appearance);
+
+  const behavior = document.createElement("section");
+  behavior.className = "settings-section";
+  behavior.innerHTML = "<div class=\"settings-section-heading\"><span>BEHAVIOR</span></div>";
+  const behaviorFields = document.createElement("div");
+  behaviorFields.className = "settings-fields";
+  behaviorFields.append(
+    makeSettingsField("Winter effects", "winter", hashValue("winter").toLowerCase() === "false" ? "false" : "", { select: [["", "Automatic"], ["false", "Off"]] }),
+    makeSettingsField("Performance", "performance", hashValue("performance"), { select: [["", "Automatic"], ["light", "Light"], ["quality", "Quality"]] }),
+  );
+  const hideRow = document.createElement("label");
+  hideRow.className = "settings-toggle";
+  const hideCopy = document.createElement("span");
+  hideCopy.innerHTML = "<strong>Hide settings gear</strong><small>Reopen with five quick clicks anywhere</small>";
+  const hideInput = document.createElement("input");
+  hideInput.type = "checkbox";
+  hideInput.name = "hideSettings";
+  hideInput.dataset.hashName = "hideSettings";
+  hideInput.checked = ["true", "1", "yes"].includes(hashValue("hideSettings").toLowerCase());
+  hideRow.append(hideCopy, hideInput);
+  behavior.append(behaviorFields, hideRow);
+  settingsForm.append(behavior);
+}
+
+function applySettingsToHash() {
+  const nextParams = new URLSearchParams();
+  for (const field of settingsForm.querySelectorAll("[data-hash-name]")) {
+    const name = field.dataset.hashName;
+    const value = field.type === "checkbox" ? (field.checked ? "true" : "") : field.value.trim();
+    if (value || name === "tz" || /^tz[2-6]$/.test(name)) nextParams.set(name, value);
+  }
+  sessionStorage.setItem("simple-clock-settings-open", "true");
+  const nextHash = nextParams.toString();
+  if (location.hash.replace(/^#\??/, "") !== nextHash) location.hash = nextHash;
+}
+
+let hiddenGearClicks = 0;
+let hiddenGearClickTimer = 0;
+document.addEventListener("click", (event) => {
+  if (settingsPanel.classList.contains("is-open")) {
+    if (!event.target.closest(".settings-panel") && !settingsGear.contains(event.target)) setSettingsOpen(false);
+    return;
+  }
+  if (!settingsGear.hidden || event.target.closest(".settings-panel")) return;
+  hiddenGearClicks += 1;
+  window.clearTimeout(hiddenGearClickTimer);
+  hiddenGearClickTimer = window.setTimeout(() => {
+    if (hiddenGearClicks >= 5) setSettingsOpen(true);
+    hiddenGearClicks = 0;
+  }, 250);
+});
+
 window.addEventListener("hashchange", () => location.reload());
 
 function readWinterParam(searchParams) {
@@ -107,6 +374,33 @@ const themePalettes = {
 themePalettes.Auto = themePalettes.EveningFjord;
 themePalettes.Night = themePalettes.CarbonBlack;
 themePalettes.Light = themePalettes.FirstLight;
+
+renderSettings();
+settingsGear.hidden = ["true", "1", "yes"].includes(hashValue("hideSettings").toLowerCase());
+setSettingsOpen(settingsOpenAtLoad);
+settingsGear.addEventListener("click", () => setSettingsOpen(!settingsPanel.classList.contains("is-open")));
+document.querySelector("#settings-close").addEventListener("click", () => setSettingsOpen(false));
+settingsForm.addEventListener("change", applySettingsToHash);
+settingsForm.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.target.matches("input")) {
+    event.preventDefault();
+    event.target.blur();
+  }
+});
+document.querySelector("#copy-link").addEventListener("click", async () => {
+  const status = document.querySelector("#copy-status");
+  try {
+    await navigator.clipboard.writeText(location.href);
+    status.textContent = "Copied";
+  } catch {
+    status.textContent = "Copy unavailable";
+  }
+  window.setTimeout(() => { status.textContent = ""; }, 1800);
+});
+document.querySelector("#reset-settings").addEventListener("click", () => {
+  sessionStorage.setItem("simple-clock-settings-open", "true");
+  if (location.hash) location.hash = "";
+});
 
 const requestedTheme = readParam("theme");
 const activeTheme = requestedTheme

@@ -26,11 +26,14 @@ Additional options:
 | `bg` or `backgroundColor` | Background color, such as `%230b1020` |
 | `text` or `textColor` | Text color, such as `%23ffffff` |
 | `theme` | A Simple-WebWidget palette name. Supported: `ArcticNight`, `Auto`, `CarbonBlack`, `ChiliPlum`, `CrystalMist`, `EveningFjord`, `FirstLight`, `FoggyMoor`, `Light`, `MeadowStone`, `Night`, `PebbleShoal`, `PoppyBreeze`, `SandShoal`, `SmokedRose` |
-| `winter` | Snow, lights, and icicles appear only in the device's local December. Lights follow each card border; each card gets 0–4 randomly shaped, downward-pointing icicles on its top and bottom edges, with at least one per card. Snow uses a bounded pool of up to 236 flakes on desktop and 128 in lightweight mode. Set `winter=false` to disable all winter effects; `winter=true` keeps the default behavior. |
+| `winter` | Snow, lights, and icicles appear only in the device's local December. Lights follow each card border; each card gets 0–4 randomly shaped, downward-pointing icicles on its top and bottom edges, with at least one per card. Snow uses a bounded pool of up to 236 flakes on desktop and 128 in lightweight mode. Set `winter=false` to disable all winter effects; automatic behavior is the default. |
+| `hideSettings=true` | Hide the settings gear. Click anywhere five times in quick succession to reopen the settings panel; the panel can then unhide the gear. |
 | `performance=light` | Use lighter rendering on any device: fewer snowflakes, no per-flake blur, and simpler glass rendering. RoomOS and QtWebEngine browsers use this mode automatically unless overridden. |
 | `performance=quality` | Force full rendering, including the desktop snowflake pool and glass effects, even when RoomOS or QtWebEngine is detected. Use only on devices that can maintain smooth animation. |
 
 When `theme` is set, it supplies the page background and text palette and takes precedence over `bg` and `text`. `Auto` uses `EveningFjord`, `Night` uses `CarbonBlack`, and `Light` uses `FirstLight`. The cards keep their translucent glass surfaces in every palette.
+
+Open the gear in the lower-right corner to edit the hash options. Add time zones with **Add time zone** (up to six clocks); empty rows stay until removed with **×**. Choose preset color swatches or open **Custom** for any color. **Reset** clears all hash options. Tap outside the panel to close it, or use **Copy link** to copy the configured URL.
 
 ## Examples
 
